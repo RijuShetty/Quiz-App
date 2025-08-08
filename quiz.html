@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Quiz App</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <style>
+    body {
+      font-family: 'Segoe UI', Tahoma, sans-serif;
+      margin: 0;
+      padding: 0;
+      background: #f4f4f4;
+      color: #333;
+      min-height: 100vh;
+    }
+
+    header {
+      background: linear-gradient(135deg, #007BFF, #0056b3);
+      color: white;
+      text-align: center;
+      padding: 1.25rem;
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: 1.6rem;
+    }
+
+    .container {
+      background: white;
+      padding: 20px;
+      margin: 30px auto;
+      border-radius: 8px;
+      box-shadow: 0px 2px 12px rgba(0,0,0,0.08);
+      max-width: 640px;
+      text-align: left;
+    }
+
+    .meta {
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      margin-bottom:10px;
+    }
+
+    .question {
+      font-size: 1.1rem;
+      margin-bottom: 12px;
+      font-weight: 600;
+    }
+
+    .options {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 8px;
+    }
+
+    .option {
+      display: block;
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid #ddd;
+      border-radius: 6px;
+      background: #fafafa;
+      cursor: pointer;
+      text-align: left;
+      transition: background .15s, transform .07s;
+      font-size: 1rem;
+    }
+
+    .option:hover {
+      background: #eef3fb;
+    }
+
+    .option.selected {
+      border-color: #007bff;
+      background: #e7f0ff;
+      box-shadow: 0 1px 0 rgba(0,0,0,0.02);
+    }
+
+    .controls {
+      display:flex;
+      gap:8px;
+      align-items:center;
+      margin-top:14px;
+    }
+
+    button.primary {
+      padding: 10px 14px;
+      border: none;
+      background: #007BFF;
+      color: white;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: 600;
+    }
+
+    button.ghost {
+      padding: 10px 14px;
+      border: 1px solid #ddd;
+      background: white;
+      color: #333;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+
+    .score {
+      margin-top: 12px;
+      font-weight: 600;
+    }
+
+    .final {
+      text-align: center;
+    }
+
+    .small {
+      font-size: .9rem;
+      color: #555;
+    }
+
+    @media (max-width: 480px) {
+      .container { margin: 20px; padding: 16px; }
+      header h1 { font-size: 1.2rem; }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>Quiz App</h1>
+  </header>
+
+  <main class="container" id="app">
+    <div class="meta">
+      <div id="progress" class="small">Question 1 of 1</div>
+      <div id="timer" class="small"></div>
+    </div>
+
+    <div id="quiz-area">
+      <!-- JS will inject question and options here -->
+    </div>
+
+    <div class="controls">
+      <button id="nextBtn" class="primary">Next</button>
+      <button id="restartBtn" class="ghost" style="display:none">Restart</button>
+      <div style="flex:1"></div>
+      <div id="scoreText" class="score"></div>
+    </div>
+  </main>
+
+  <script>
+    const questions = [
+      {
+        question: "Which programming language is used for web styling?",
+        options: ["HTML", "CSS", "Python", "C"],
+        answer: "CSS"
+      },
+      {
+        question: "Which tag is used to create a hyperlink in HTML?",
+        options: ["<a>", "<link>", "<h1>", "<p>"],
+        answer: "<a>"
+      },
+      {
+        question: "Which JavaScript function is used to print in console?",
+        options: ["print()", "echo()", "console.log()", "log.console()"],
+        answer: "console.log()"
+      },
+      {
+        question: "Which symbol is used for class selector in CSS?",
+        options: ["#", ".", "%", "&"],
+        answer: "."
+      },
+      {
+        question: "What does SQL stand for?",
+        options: ["Structured Query Language", "Simple Query Language", "Standard Query List", "Sequential Query Language"],
+        answer: "Structured Query Language"
+      },
+      {
+        question: "Which HTML element is used to include JavaScript?",
+        options: ["<script>", "<js>", "<code>", "<javascript>"],
+        answer: "<script>"
+      },
+      {
+        question: "In Python, which keyword starts a function definition?",
+        options: ["def", "function", "fun", "define"],
+        answer: "def"
+      },
+      {
+        question: "Which HTTP status code means 'Not Found'?",
+        options: ["200", "301", "404", "500"],
+        answer: "404"
+      },
+      {
+        question: "Which company developed React.js?",
+        options: ["Google", "Facebook", "Microsoft", "Amazon"],
+        answer: "Facebook"
+      },
+      {
+        question: "What does JSON stand for?",
+        options: ["JavaScript Object Notation", "Java Standard Object Notation", "JavaScript Oriented Notation", "Java Serialized Object Notation"],
+        answer: "JavaScript Object Notation"
+      }
+    ];
+
+    let currentQuestion = 0;
+    let score = 0;
+    let selectedOption = null;
+
+    const quizArea = document.getElementById('quiz-area');
+    const progressEl = document.getElementById('progress');
+    const scoreText = document.getElementById('scoreText');
+    const nextBtn = document.getElementById('nextBtn');
+    const restartBtn = document.getElementById('restartBtn');
+
+    function loadQuestion() {
+      selectedOption = null;
+      const q = questions[currentQuestion];
+      progressEl.textContent = `Question ${currentQuestion + 1} of ${questions.length}`;
+      scoreText.textContent = `Score: ${score}`;
+
+      quizArea.innerHTML = '';
+
+      const qDiv = document.createElement('div');
+      qDiv.className = 'question';
+      qDiv.textContent = q.question;
+      quizArea.appendChild(qDiv);
+
+      const optionsDiv = document.createElement('div');
+      optionsDiv.className = 'options';
+      q.options.forEach(optionText => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'option';
+        btn.textContent = optionText;
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.option').forEach(o => o.classList.remove('selected'));
+          btn.classList.add('selected');
+          selectedOption = optionText;
+        });
+        optionsDiv.appendChild(btn);
+      });
+      quizArea.appendChild(optionsDiv);
+
+      if (currentQuestion === questions.length - 1) {
+        nextBtn.textContent = 'Submit';
+      } else {
+        nextBtn.textContent = 'Next';
+      }
+    }
+
+    function nextQuestion() {
+      if (selectedOption === null) {
+        alert('Please select an option before proceeding.');
+        return;
+      }
+
+      if (selectedOption === questions[currentQuestion].answer) {
+        score++;
+      }
+
+      currentQuestion++;
+      if (currentQuestion < questions.length) {
+        loadQuestion();
+      } else {
+        showResults();
+      }
+    }
+
+    function showResults() {
+      quizArea.innerHTML = `
+        <div class="final">
+          <h2>Quiz Completed!</h2>
+          <p class="small">You scored <strong>${score}</strong> out of <strong>${questions.length}</strong>.</p>
+        </div>
+      `;
+      progressEl.textContent = 'Completed';
+      scoreText.textContent = `Final Score: ${score}/${questions.length}`;
+      nextBtn.style.display = 'none';
+      restartBtn.style.display = 'inline-block';
+    }
+
+    function restartQuiz() {
+      currentQuestion = 0;
+      score = 0;
+      selectedOption = null;
+      nextBtn.style.display = 'inline-block';
+      restartBtn.style.display = 'none';
+      loadQuestion();
+    }
+
+    nextBtn.addEventListener('click', nextQuestion);
+    restartBtn.addEventListener('click', restartQuiz);
+
+    // initial load
+    loadQuestion();
+  </script>
+</body>
+</html>
